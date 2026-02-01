@@ -1000,3 +1000,76 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-02 00:40*
+
+**Lesson 42: Verify Reality Before Planning — Assumptions Are Dangerous (2026-02-02)**
+- **🚨 CRITICAL RULE — REALITY CHECK BEFORE IMPLEMENTATION:**
+  - **User:** "please make sure you will remember these learnings"
+  - User updated task spec with "Reality Check" section exposing ALL my assumptions
+- **What I got wrong (4 critical mistakes):**
+  
+  **Mistake 1: Assumed Agent Was Registered**
+  - What I thought: Agent files exist = agent is registered
+  - Reality: Files exist but NOT in `clawdbot agents list`
+  - Fix: Always verify with `clawdbot agents list --json`
+  
+  **Mistake 2: Wrong Tool Commands**
+  - What I wrote: `watchlist_manager.py check`
+  - Reality: Command is `symbols` or `list`, not `check`
+  - What I wrote: `generate_podcast.py`
+  - Reality: File is `generate-podcast.py` (hyphen, not underscore)
+  - Fix: Read actual scripts to verify command syntax
+  
+  **Mistake 3: Wrong CLI API Syntax**
+  - What I tried: `sessionTarget: "morning-briefing"` in cron API
+  - Reality: CLI uses `--session isolated --agent morning-briefing`
+  - Fix: Check actual CLI help, don't guess API shape
+  
+  **Mistake 4: Assumed Scripts Exist**
+  - What I documented: `reddit_sentiment.py` as separate tool
+  - Reality: Script does NOT exist, uses built-in logic
+  - Fix: `ls -la podcast/` to verify files exist
+
+- **"Reality Check" Section Pattern:**
+  ```markdown
+  ## Reality Check (Verified YYYY-MM-DD)
+  - What actually exists (verified via commands)
+  - What's missing (explicitly stated)
+  - What's wrong (documentation bugs found)
+  - Real paths (not assumed)
+  ```
+- **Commands to verify reality:**
+  ```bash
+  # Check agents
+  clawdbot agents list --json
+  
+  # Check cron jobs
+  clawdbot cron list --json
+  
+  # Check files exist
+  ls -la /path/to/files/
+  
+  # Check command syntax
+  python3 script.py --help
+  
+  # Check actual tool behavior
+  python3 watchlist_manager.py --help
+  ```
+
+- **Key principle:**
+  - ❌ DON'T: Assume files exist, assume commands work, assume syntax
+  - ✅ DO: Verify with commands, read actual files, test CLI help
+  - 📝 ALWAYS: Add "Reality Check" section to task specs
+
+- **Don't block on missing components:**
+  - If `reddit_sentiment.py` doesn't exist → use built-in logic
+  - Create follow-up task (AW-2002) for missing piece
+  - Document clearly what's temporary vs permanent
+
+- **Filenames matter:**
+  - `generate-podcast.py` ≠ `generate_podcast.py`
+  - Hyphens vs underscores are different files
+  - Always verify actual filename with `ls -la`
+
+---
+
+*Last updated: 2026-02-02 00:50*
