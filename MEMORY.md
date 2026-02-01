@@ -1301,3 +1301,113 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-02 01:20*
+
+**Lesson 47: Heartbeat Auto-Recovery Rate Limits (2026-02-02)**
+- **🚨 CRITICAL RULE — ENFORCE LIMITS TO PREVENT SPAM:**
+  - **User:** "enforces limits: 1 rerun/heartbeat, 3 max retries/workflow, 30m cooldown"
+- **Three limits to enforce:**
+  
+  **Limit 1: 1 rerun per heartbeat**
+  - Each workflow re-run max ONCE per heartbeat check
+  - Prevents spamming same workflow repeatedly
+  - Example: If AW-2001 stuck, re-run once, wait for next heartbeat
+  
+  **Limit 2: 3 max retries per workflow**
+  - After 3 failed re-run attempts, stop trying
+  - Send alert to user: "Workflow AW-2001 failed 3 times, manual intervention needed"
+  - Reset counter when workflow succeeds (status: "done")
+  
+  **Limit 3: 30 minute cooldown between retries**
+  - After re-running a workflow, wait 30 minutes before trying again
+  - Prevents rapid-fire retries if something is fundamentally broken
+  - Tracks last attempt time per workflow
+- **Implementation - State tracking file:**
+  ```json
+  // /Users/balkan/clawd/logs/heartbeat-recovery-state.json
+  {
+    "AW-2001": {
+      "lastAttempt": "2026-02-02T01:30:00Z",
+      "retryCount": 2,
+      "lastStatus": "stuck"
+    },
+    "AW-1001": {
+      "lastAttempt": "2026-02-02T00:15:00Z",
+      "retryCount": 3,
+      "lastStatus": "blocked"
+    }
+  }
+  ```
+- **Heartbeat decision logic (complete):**
+  ```bash
+  WORKFLOW_ID="AW-2001"
+  STATE_FILE="/Users/balkan/clawd/logs/heartbeat-recovery-state.json"
+  COOLDOWN_MINUTES=30
+  MAX_RETRIES=3
+  
+  # Load state
+  STATE=$(cat $STATE_FILE 2>/dev/null || echo '{}')
+  LAST_ATTEMPT=$(echo $STATE | jq -r ".\"$WORKFLOW_ID\".lastAttempt // empty")
+  RETRY_COUNT=$(echo $STATE | jq -r ".\"$WORKFLOW_ID\".retryCount // 0")
+  
+  # Check cooldown (30 minutes)
+  if [ -n "$LAST_ATTEMPT" ]; then
+    LAST_EPOCH=$(date -j -f "%Y-%m-%dT%H:%M:%SZ" "$LAST_ATTEMPT" "+%s" 2>/dev/null || echo 0)
+    NOW_EPOCH=$(date "+%s")
+    ELAPSED=$(( ($NOW_EPOCH - $LAST_EPOCH) / 60 ))
+    
+    if [ $ELAPSED -lt $COOLDOWN_MINUTES ]; then
+      echo "[$WORKFLOW_ID] Cooldown active (${ELAPSED}m ago), skip"
+      continue
+    fi
+  fi
+  
+  # Check max retries
+  if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then
+    echo "[$WORKFLOW_ID] Max retries ($MAX_RETRIES) reached, skip"
+    # Alert user only once
+    if ! grep -q "$WORKFLOW_ID" /tmp/heartbeat-alerted.txt 2>/dev/null; then
+      echo "[$WORKFLOW_ID] ALERT: Max retries reached, manual intervention needed"
+      echo "$WORKFLOW_ID" >> /tmp/heartbeat-alerted.txt
+    fi
+    continue
+  fi
+  
+  # Pre-flight check (Lesson 44)
+  if pgrep -f "workflow-runner.js $WORKFLOW_ID" > /dev/null; then
+    echo "[$WORKFLOW_ID] Already running, skip"
+    continue
+  fi
+  
+  # Re-run workflow
+  echo "[$WORKFLOW_ID] Attempting recovery (retry #$((RETRY_COUNT + 1)))..."
+  GATEWAY_TOKEN=$(...) nohup node workflow-runner.js ...
+  
+  # Update state
+  NOW_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+  cat $STATE_FILE | jq ".\"$WORKFLOW_ID\" = {
+    \"lastAttempt\": \"$NOW_ISO\",
+    \"retryCount\": $((RETRY_COUNT + 1)),
+    \"lastStatus\": \"running\"
+  }" > $STATE_FILE.tmp && mv $STATE_FILE.tmp $STATE_FILE
+  ```
+- **Reset counter on success:**
+  ```bash
+  # After workflow completes successfully
+  if [ "$WORKFLOW_STATUS" == "done" ]; then
+    cat $STATE_FILE | jq ".\"$WORKFLOW_ID\".retryCount = 0" > $STATE_FILE.tmp
+    mv $STATE_FILE.tmp $STATE_FILE
+    # Remove from alert list
+    rg -v "$WORKFLOW_ID" /tmp/heartbeat-alerted.txt > /tmp/heartbeat-alerted.txt.tmp
+    mv /tmp/heartbeat-alerted.txt.tmp /tmp/heartbeat-alerted.txt
+  fi
+  ```
+- **Why these limits:**
+  - 1 rerun/heartbeat = prevents immediate spam
+  - 3 max retries = catches transient failures, gives up on permanent issues
+  - 30m cooldown = prevents rapid-fire retries, gives system time to stabilize
+- **State file location:** `/Users/balkan/clawd/logs/heartbeat-recovery-state.json`
+- **Alert tracking:** `/tmp/heartbeat-alerted.txt` (one-time alert per workflow)
+
+---
+
+*Last updated: 2026-02-02 01:30*
