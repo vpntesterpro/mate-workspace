@@ -1174,3 +1174,72 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-02 01:00*
+
+**Lesson 45: Heartbeat Auto-Recovery — Re-Run Stuck Workflows (2026-02-02)**
+- **🚨 CRITICAL RULE — HEARTBEAT DETECTS AND AUTO-RECOVERS:**
+  - **User:** "Detect (on every heartbeat): Re-run workflow once using saved workflowId + context.spec_file from workflow-results.json"
+- **What heartbeat SHOULD do (auto-recovery):**
+  1. Check `workflow-results.json` for stuck/blocked workflows
+  2. Find workflows with status "blocked" or stuck "running"
+  3. Extract `workflowId` + `context.spec_file` from stuck workflow
+  4. Re-run workflow using saved spec_file path
+  5. Limit: Re-run ONCE per heartbeat (don't spam)
+- **workflow-results.json structure:**
+  ```json
+  {
+    "AW-2001": {
+      "status": "blocked",  // or "running", "done"
+      "context": {
+        "spec_file": "orchestration/projects/morning-briefing/tasks/AW-2001.md"
+      }
+    }
+  }
+  ```
+- **Heartbeat detection pattern:**
+  ```bash
+  # Check for stuck workflows
+  jq -r 'to_entries[] | select(.value.status == "blocked" or .value.status == "running") | "\(.key)|\(.value.context.spec_file)"' workflow-results.json
+  
+  # Output example:
+  # AW-2001|orchestration/projects/morning-briefing/tasks/AW-2001.md
+  # AW-1001|orchestration/projects/podcast-enhancements/tasks/AW-1001.md
+  ```
+- **Auto-re-run pattern:**
+  ```bash
+  # For each stuck workflow:
+  WORKFLOW_ID="AW-2001"
+  SPEC_FILE="orchestration/projects/morning-briefing/tasks/AW-2001.md"
+  
+  # Pre-flight check (Lesson 44)
+  if pgrep -f "workflow-runner.js $WORKFLOW_ID" > /dev/null; then
+    echo "[$WORKFLOW_ID] Already running, skip re-run"
+    exit 0
+  fi
+  
+  # Re-run workflow
+  echo "[$WORKFLOW_ID] Auto-recovering stuck workflow..."
+  GATEWAY_TOKEN=$(cat ~/.clawdbot/clawdbot.json | jq -r '.gateway.auth.token') \
+    node workflow-runner.js $WORKFLOW_ID $SPEC_FILE
+  ```
+- **What counts as "stuck":**
+  - `status: "blocked"` - workflow failed and needs retry
+  - `status: "running"` for >2 hours - likely hung/crashed
+  - `iterations: 3+` with no "approve" - stuck in fix loop
+- **Safety limits:**
+  - Re-run ONCE per heartbeat per workflow (don't spam)
+  - Skip if already running (pgrep check)
+  - Log all re-run attempts
+  - Alert user after 3 failed re-run attempts
+- **Heartbeat update to HEARTBEAT.md:**
+  ```markdown
+  ### 4. Workflow Auto-Recovery (NEW)
+  - Check workflow-results.json for stuck/blocked workflows
+  - Re-run using saved workflowId + context.spec_file
+  - Pre-flight check: pgrep before starting
+  - Limit: Re-run ONCE per heartbeat
+  - Alert after 3 failed re-run attempts
+  ```
+
+---
+
+*Last updated: 2026-02-02 01:05*
