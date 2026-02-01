@@ -1109,3 +1109,68 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-02 00:55*
+
+**Lesson 44: Always Check If Workflow Already Running Before Starting (2026-02-02)**
+- **🚨 CRITICAL RULE — PREVENT DUPLICATE WORKFLOW EXECUTIONS:**
+  - **User:** "skip if same workflow is already running (pgrep -f 'workflow-runner.js AW-2001')"
+  - **Why this matters:** Multiple instances of same workflow = race conditions, wasted resources, corrupted results
+- **Pre-flight check before ANY workflow:**
+  ```bash
+  # Check if workflow is already running
+  pgrep -f "workflow-runner.js AW-XXXX"
+  
+  # If returns PID → already running, SKIP
+  # If returns nothing → safe to start
+  ```
+- **Full pattern:**
+  ```bash
+  # Check if already running
+  if pgrep -f "workflow-runner.js AW-2001" > /dev/null; then
+    echo "Workflow AW-2001 already running, skipping..."
+    exit 0
+  fi
+  
+  # Safe to start
+  GATEWAY_TOKEN=$(...) node workflow-runner.js AW-2001 spec.md
+  ```
+- **What this prevents:**
+  - Two coders working on same files simultaneously
+  - Race conditions in workflow-results.json
+  - Wasted API calls (double executions)
+  - Corrupted state files
+- **Where to use:**
+  - Before starting any workflow-runner
+  - In cron job scripts (wrap the workflow-runner command)
+  - In manual execution scripts
+  - In automation setup scripts
+- **Automation example:**
+  ```bash
+  # In cron job or automation script
+  #!/bin/bash
+  TASK_ID="AW-2001"
+  
+  # Pre-flight check
+  if pgrep -f "workflow-runner.js $TASK_ID" > /dev/null; then
+    echo "[$TASK_ID] Already running, skipping"
+    exit 0
+  fi
+  
+  # Start workflow
+  echo "[$TASK_ID] Starting workflow..."
+  GATEWAY_TOKEN=$(...) node workflow-runner.js $TASK_ID spec.md
+  ```
+- **Monitoring:**
+  ```bash
+  # Check all running workflows
+  pgrep -fl "workflow-runner.js"
+  
+  # Check specific workflow
+  pgrep -fl "workflow-runner.js AW-2001"
+  
+  # Kill stuck workflow if needed
+  pkill -f "workflow-runner.js AW-2001"
+  ```
+
+---
+
+*Last updated: 2026-02-02 01:00*
