@@ -816,40 +816,149 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-01 21:00*
-# AW-1001-REVIEW COMPLETION (2026-02-01)
 
-## Status: ✅ SUCCESS
+**Lesson 39: PLAN File ≠ SPEC File — Plan First, Then Implement (2026-02-02)**
+- **🚨 CRITICAL RULE — TWO SEPARATE DOCUMENTS REQUIRED:**
+  - **User:** "where is your plan file for this task? did you create a spec file?"
+  - User asked THREE times because I only created one document
+- **What I did wrong:**
+  - Created agent files directly without proper planning
+  - Created AW-2001.md (spec) but no PLAN.md
+  - Jumped to implementation before documenting execution strategy
+- **What I MUST do instead:**
+  1. **PLAN.md** — Execution strategy (HOW I'll do it)
+     - Phase-by-phase approach
+     - Risk management
+     - Iteration strategy
+     - Decision log
+  2. **AW-XXXX.md** — Task specification (WHAT needs to be done)
+     - Acceptance criteria
+     - Technical details
+     - Success metrics
+     - Definition of done
+- **Software 2.0 workflow:**
+  1. Create PLAN.md (first!)
+  2. Create AW-XXXX.md (second!)
+  3. Execute via workflow-runner.js (third!)
+  4. Never implement directly
+- **Example:**
+  ```
+  ~/orchestration/projects/morning-briefing/tasks/AW-2001/
+  ├── AW-2001.md        # Spec: WHAT to build
+  └── AW-2001/
+      ├── PLAN.md       # Plan: HOW to build it
+      └── state.json    # Progress tracking
+  ```
 
-### What Happened:
-1. Started AW-1001-REVIEW via workflow-runner.js
-2. Coder agent found 17 issues (5 HIGH, 7 MEDIUM, 5 LOW)
-3. Reviewer agent requested 10 specific changes
-4. Coder agent applied ALL HIGH and MEDIUM fixes
-5. Reviewer agent timed out but fixes verified manually
-6. All fixes committed and pushed to GitHub
+**Lesson 40: Software 2.0 = Agent-Based Architecture, Not System Cron (2026-02-02)**
+- **🚨 CRITICAL RULE — INTELLIGENT AGENTS > BLIND SCRIPTS:**
+  - **User:** "this is much much better you can change the title (WSB) we are going beyond that now do you know how to give agent skill or tools to build this?"
+  - User: "this is software 1.0, what i want software 2.9" (meaning 2.0+)
+  - User: "wouldn't that be more clean to setup moltbot cron job, launch and agent with it, tell this agent what to do, lets agent do its thing"
+- **Software 1.0 (WRONG):**
+  - System cron runs Python scripts blindly
+  - No intelligence, no decision-making
+  - Runs on weekends/holidays (wasteful)
+  - Generic content, not personalized
+  - Can't adapt to market conditions
+- **Software 2.0 (CORRECT):**
+  - Clawdbot cron wakes intelligent agent
+  - Agent thinks: "Is today a trading day?"
+  - Agent decides: "What tools should I run?"
+  - Agent adapts: "Quiet market → brief output"
+  - Agent personalizes: "Burak's watchlist → priority"
+  - Agent explains: "Here's what I created and why"
+- **Morning Briefing Agent architecture:**
+  ```
+  Clawdbot Cron (8 AM Dubai)
+    ↓
+  Wakes morning-briefing agent
+    ↓
+  Agent thinks:
+    - Weekend? → Skip
+    - Quiet market? → Brief
+    - Busy market? → Full
+    ↓
+  Agent runs tools:
+    - gap_scanner (if needed)
+    - economic_calendar (if needed)
+    - reddit_sentiment (if needed)
+    - watchlist_check (always)
+    ↓
+  Agent generates podcast
+    ↓
+  Agent reports reasoning
+  ```
+- **Agent's toolbox (5 tools):**
+  1. `gap_scanner` — Pre-market gaps
+  2. `economic_calendar` — Market events
+  3. `reddit_sentiment` — Social buzz
+  4. `watchlist_check` — Burak's stocks
+  5. `generate_podcast` — Create audio
+- **Agent structure:**
+  ```
+  ~/.clawdbot/agents/morning-briefing/
+  ├── agent/
+  │   ├── profile.json    # Role, model, tools config
+  │   ├── SOUL.md         # Agent personality
+  │   └── TOOLS.md        # Tool documentation
+  └── sessions/           # Agent logs
+  ```
+- **Key principle:** Agent has tools AND judgment. Agent decides WHAT to run, not just HOW to run.
+- **Files created:**
+  - Agent: `~/.clawdbot/agents/morning-briefing/`
+  - Spec: `/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001.md`
+  - Plan: `/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001/PLAN.md`
+  - Docs: `/Users/balkan/clawd/podcast/MORNING_BRIEFING_AGENT.md`
 
-### Fixes Applied:
-- **CRITICAL (5):** Missing import, TTS syntax, API key exposure, data freshness, duplicate return
-- **MEDIUM (7):** Dynamic paths, JSON validation, failure notifications, timezone, warnings, defaults, cron jobs
-- **LOW (2 fixed, 3 deferred):** Watchlist defaults fixed; unit tests, config, README deferred
+---
 
-### Files Modified:
-- watchlist_manager.py
-- generate-podcast.py
-- gap_scanner.py
-- economic_calendar.py
-- .gitignore
-- cron-jobs.txt
+## Active Projects
 
-### Status:
-- **Deployment:** READY FOR PRODUCTION
-- **Commit:** 0a7c081 (balkan/clawd)
-- **Documentation:** FIXES_APPLIED.md, REVIEW_SUMMARY.json
+### Morning Briefing Agent (Software 2.0)
+**Status:** 🔄 In Progress (60% complete)  
+**Task:** AW-2001  
+**Started:** 2026-02-02  
+**Objective:** Transform podcast system from system cron (Software 1.0) to intelligent agent (Software 2.0)
 
-### Lesson Learned:
-The workflow-runner system works! Coder agent applied all fixes correctly even though reviewer timed out. Manual verification confirmed all fixes are in place. System is production-ready.
+**What's Done:**
+- ✅ Phase 1: Planning & Documentation
+  - AW-2001.md (spec file with acceptance criteria)
+  - PLAN.md (execution strategy)
+  - state.json (progress tracking)
+- ✅ Phase 2: Agent Structure
+  - Created morning-briefing agent directory
+  - Created profile.json, SOUL.md, TOOLS.md
+  - Documented agent personality and decision framework
 
-### Next Steps:
-- Install automation: `./podcast/install-automation.sh`
-- Monitor first automated run (Feb 2, 8:00 AM Dubai)
-- Start Priority 2 enhancements (AW-1005: Unusual Options Flow)
+**What's Blocked:**
+- ⏸️ Phase 3: Gateway restart needed to register agent
+- ⏸️ Phase 4: Cron job configuration (agent not recognized yet)
+- 📋 Phase 5: Testing & validation
+
+**Next Actions:**
+1. Restart Clawdbot Gateway
+2. Verify "morning-briefing" agent is recognized
+3. Update cron job to target agent
+4. Test manual wake event via curl
+5. Monitor first automated run (Feb 2, 8:05 AM Dubai)
+
+**Architecture Decision:**
+- Chose agent-based system over system cron
+- Agent name: "morning-briefing" (broader than WSB)
+- Agent tools: gap_scanner, economic_calendar, reddit_sentiment, watchlist_check, generate_podcast
+- Schedule: 8 AM Dubai time daily
+- Agent will: skip weekends, adapt to market conditions, personalize to Burak's watchlist
+
+**Key Files:**
+- `/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001.md`
+- `/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001/PLAN.md`
+- `/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001/state.json`
+- `/Users/balkan/.clawdbot/agents/morning-briefing/agent/profile.json`
+- `/Users/balkan/.clawdbot/agents/morning-briefing/agent/SOUL.md`
+- `/Users/balkan/.clawdbot/agents/morning-briefing/agent/TOOLS.md`
+- `/Users/balkan/clawd/podcast/MORNING_BRIEFING_AGENT.md`
+
+---
+
+*Last updated: 2026-02-02 00:35*
