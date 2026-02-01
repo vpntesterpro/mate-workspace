@@ -962,3 +962,41 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-02 00:35*
+
+**Lesson 41: NEVER Use System Cron or LaunchAgents — Always Software 2.0 (2026-02-02)**
+- **🚨 CRITICAL RULE — NO SYSTEM-LEVEL AUTOMATION:**
+  - **User:** "before executing this make sure you remove the system cron and system launchctl or any other thing that you put in the system"
+  - User: "you will not setup old style system crons, we will do everything the 2.0 way"
+- **What I MUST NOT do:**
+  - ❌ NEVER create system crontab entries (`crontab -e`)
+  - ❌ NEVER create macOS LaunchAgents (`~/Library/LaunchAgents/`)
+  - ❌ NEVER create systemd services
+  - ❌ NEVER use system-level scheduling tools
+- **What I MUST do instead:**
+  - ✅ ALWAYS use Clawdbot cron (`/v1/cron` API)
+  - ✅ ALWAYS use Clawdbot agents (`~/.clawdbot/agents/`)
+  - ✅ ALWAYS wake agents via systemEvent
+  - ✅ ALWAYS use Software 2.0 architecture
+- **Why this matters:**
+  - System cron = blind script execution (Software 1.0)
+  - Clawdbot cron = intelligent agent execution (Software 2.0)
+  - System tools can't think, adapt, or explain reasoning
+  - Agents can skip weekends, handle errors, personalize content
+- **Clean up verification:**
+  ```bash
+  # Check no system cron jobs
+  crontab -l  # Should be empty or commented out
+  
+  # Check no LaunchAgents (except podcast-server which is OK)
+  ls ~/Library/LaunchAgents/ | grep podcast
+  # Should only show: com.user.podcast-server.plist (web server, NOT automation)
+  
+  # Check Clawdbot cron jobs (this is correct)
+  curl -s http://127.0.0.1:18789/v1/cron/list
+  # Should show: Morning Briefing job targeting morning-briefing agent
+  ```
+- **Exception:** `com.user.podcast-server.plist` is allowed because it's just keeping the HTTP web server alive (port 8080 for podcast player), NOT running automation logic.
+
+---
+
+*Last updated: 2026-02-02 00:40*
