@@ -18,17 +18,35 @@ Run these checks every heartbeat (every 30 minutes):
 - Check for repeated overflow errors
 - Verify memory flush is extracting key info
 
-### 4. Workflow Auto-Recovery (NEW - Lesson 45)
+### 4. Workflow Auto-Recovery (Lesson 45 + 46)
 - **Detect stuck/blocked workflows:**
   ```bash
   jq -r 'to_entries[] | select(.value.status == "blocked" or .value.status == "running") | "\(.key)|\(.value.context.spec_file)"' ~/workflow-results.json
   ```
-- **For each stuck workflow:**
-  1. Extract `workflowId` and `context.spec_file`
-  2. Pre-flight check: `pgrep -f "workflow-runner.js WORKFLOW_ID"`
-  3. If not running, re-run: `GATEWAY_TOKEN=... node workflow-runner.js WORKFLOW_ID SPEC_FILE`
-  4. Limit: Re-run ONCE per heartbeat (don't spam)
-  5. Alert after 3 failed re-run attempts
+- **For each stuck workflow, use this exact command pattern:**
+  ```bash
+  # Extract workflowId and spec_file
+  WORKFLOW_ID="AW-2001"
+  SPEC_FILE="/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001.md"
+  
+  # Pre-flight check (Lesson 44)
+  if pgrep -f "workflow-runner.js $WORKFLOW_ID" > /dev/null; then
+    echo "[$WORKFLOW_ID] Already running, skip re-run"
+    continue
+  fi
+  
+  # Ensure logs directory exists
+  mkdir -p /Users/balkan/clawd/logs
+  
+  # Re-run workflow in background (Lesson 46 pattern)
+  GATEWAY_TOKEN=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.clawdbot/clawdbot.json')))['gateway']['auth']['token'])") \
+    nohup node /Users/balkan/clawd/workflow-runner.js \
+    $WORKFLOW_ID \
+    $SPEC_FILE \
+    >> /Users/balkan/clawd/logs/recovery-$WORKFLOW_ID.log 2>&1 &
+  
+  echo "[$WORKFLOW_ID] Auto-recovery started (PID: $!)"
+  ```
 
 **What counts as "stuck":**
 - `status: "blocked"` - workflow failed and needs retry
@@ -38,8 +56,20 @@ Run these checks every heartbeat (every 30 minutes):
 **Safety limits:**
 - Pre-flight check: Skip if workflow already running (pgrep)
 - Re-run ONCE per heartbeat per workflow
-- Log all re-run attempts
+- Log all re-run attempts to `/Users/balkan/clawd/logs/recovery-AW-XXXX.log`
 - Alert user after 3 failed re-run attempts
+
+**Monitoring recovery:**
+```bash
+# Check recovery log
+tail -f /Users/balkan/clawd/logs/recovery-AW-2001.log
+
+# Check if workflow is running
+pgrep -fl "workflow-runner.js AW-2001"
+
+# Check workflow results
+cat ~/workflow-results.json | jq '.AW-2001'
+```
 
 ## Alerts
 
@@ -59,4 +89,4 @@ Run these checks every heartbeat (every 30 minutes):
 
 *Last updated: 2026-02-02*
 *Monitoring interval: 30 minutes*
-*Auto-recovery: Enabled (Lesson 45)*
+*Auto-recovery: Enabled (Lessons 45 + 46)*

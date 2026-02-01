@@ -1243,3 +1243,61 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-02 01:05*
+
+**Lesson 46: Heartbeat Auto-Recovery Command Pattern (2026-02-02)**
+- **🚨 CRITICAL COMMAND — USE THIS EXACT PATTERN FOR WORKFLOW RECOVERY:**
+  - **User:** "Use this in heartbeat:"
+  ```bash
+  GATEWAY_TOKEN=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.clawdbot/clawdbot.json')))['gateway']['auth']['token'])") nohup node /Users/balkan/clawd/workflow-runner.js AW-XXXX /Users/balkan/clawd/orchestration/projects/PROJECT/tasks/AW-XXXX.md >> /Users/balkan/clawd/logs/recovery-AW-XXXX.log 2>&1 &
+  ```
+- **Key components:**
+  1. Get GATEWAY_TOKEN from ~/.clawdbot/clawdbot.json
+  2. Run workflow-runner.js with WORKFLOW_ID and SPEC_FILE
+  3. Use nohup to run in background
+  4. Redirect stdout+stderr to logs/recovery-AW-XXXX.log
+  5. Run in background (&)
+- **Heartbeat auto-recovery pattern (complete):**
+  ```bash
+  # For each stuck workflow:
+  WORKFLOW_ID="AW-2001"
+  SPEC_FILE="/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001.md"
+  
+  # Pre-flight check (Lesson 44)
+  if pgrep -f "workflow-runner.js $WORKFLOW_ID" > /dev/null; then
+    echo "[$WORKFLOW_ID] Already running, skip re-run"
+    continue
+  fi
+  
+  # Create logs dir if needed
+  mkdir -p /Users/balkan/clawd/logs
+  
+  # Re-run workflow in background
+  GATEWAY_TOKEN=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.clawdbot/clawdbot.json')))['gateway']['auth']['token'])") \
+    nohup node /Users/balkan/clawd/workflow-runner.js \
+    $WORKFLOW_ID \
+    $SPEC_FILE \
+    >> /Users/balkan/clawd/logs/recovery-$WORKFLOW_ID.log 2>&1 &
+  
+  echo "[$WORKFLOW_ID] Auto-recovery started (PID: $!)"
+  ```
+- **Why this pattern:**
+  - GATEWAY_TOKEN extracted from auth config (no hardcoded secrets)
+  - nohup = survives terminal disconnect
+  - Background (&) = doesn't block heartbeat
+  - Log file = debugging and audit trail
+- **Log file location:** `/Users/balkan/clawd/logs/recovery-AW-XXXX.log`
+- **Monitoring recovery:**
+  ```bash
+  # Check recovery log
+  tail -f /Users/balkan/clawd/logs/recovery-AW-2001.log
+  
+  # Check if workflow is running
+  pgrep -fl "workflow-runner.js AW-2001"
+  
+  # Check workflow results
+  cat ~/workflow-results.json | jq '.AW-2001'
+  ```
+
+---
+
+*Last updated: 2026-02-02 01:20*
