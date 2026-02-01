@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "lastHeartbeatAt": "2026-02-01T20:54:06.479135+00:00",
+  "lastGatewayRestartAt": null,
+  "workflows": {
+    "AW-2001": {
+      "attempts": 1,
+      "last_attempt_at": 1769979246,
+      "last_result": "rerun_spawned",
+      "last_spec_file": "/Users/balkan/clawd/orchestration/projects/morning-briefing/tasks/AW-2001.md"
+    }
+  }
+}
