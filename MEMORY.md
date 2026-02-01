@@ -1073,3 +1073,39 @@ Heartbeats with reasoning were the #1 bloat source. With 10m frequency + reasoni
 ---
 
 *Last updated: 2026-02-02 00:50*
+
+**Lesson 43: Heartbeat Is Monitoring, NOT Recovery — No Auto-Restart (2026-02-02)**
+- **🚨 CRITICAL RULE — HEARTBEAT DOES NOT AUTO-RECOVER:**
+  - **User:** "will heartbeat restart you if you get stuck for any reason? will heartbeat make you resume if you get stuck?"
+  - **Answer:** NO — Heartbeat only monitors and alerts, does NOT take action
+- **What heartbeat DOES:**
+  - ✅ Runs every 30 minutes
+  - ✅ Checks Gateway status (health endpoint)
+  - ✅ Checks workflow-results.json for blocked workflows
+  - ✅ Checks for 3+ failed iterations
+  - ✅ Checks context health (compaction, overflow)
+  - ✅ Sends ALERTS if problems found
+- **What heartbeat does NOT do:**
+  - ❌ Does NOT restart stuck agents
+  - ❌ Does NOT resume failed workflows
+  - ❌ Does NOT restart crashed Gateway
+  - ❌ Does NOT take corrective action
+  - ❌ Does NOT auto-recover from errors
+- **If I get stuck:**
+  - Heartbeat will: Send alert "Workflow blocked" or "Gateway is down"
+  - Heartbeat will NOT: Restart or resume automatically
+  - User must: Manually intervene (kill session, restart Gateway, re-run workflow)
+- **Why this matters:**
+  - No self-healing or auto-recovery
+  - User is responsible for all recovery actions
+  - Heartbeat is passive monitoring, not active recovery
+- **User responsibilities:**
+  - Watch for heartbeat alerts
+  - Check workflow-results.json if alerted
+  - Kill stuck sessions if needed
+  - Restart Gateway if down
+  - Re-run failed workflows after fixing issues
+
+---
+
+*Last updated: 2026-02-02 00:55*
